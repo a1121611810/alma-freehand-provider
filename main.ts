@@ -21,6 +21,12 @@ type Lang = "zh" | "en";
 const PROVIDER_ID = "plugin:freehand-provider:freehand";
 const PLUGIN_MODEL = `${PROVIDER_ID}:freehand-agent`;
 
+export function deepLinkCommand(platform: string, url: string): { cmd: string; args: string[] } {
+  if (platform === "win32") return { cmd: "cmd", args: ["/c", "start", "", url] };
+  if (platform === "darwin") return { cmd: "open", args: [url] };
+  return { cmd: "xdg-open", args: [url] };
+}
+
 export function localeFromSetting(setting: unknown, systemLocale = ""): Lang {
   const s = String(setting || "auto").trim().toLowerCase();
   if (s === "auto" || s === "system" || s === "") {
@@ -476,8 +482,14 @@ export async function activate(context: ProviderContext) {
       await apiFetch(`/api/threads/${encodeURIComponent(targetId)}/send`, "POST", { text: taskText, model: PLUGIN_MODEL });
 
       if (opts?.open !== false) {
-        const opener = spawn("open", [`alma://thread/${targetId}`], { stdio: "ignore", detached: true });
-        opener.unref();
+        const { cmd, args } = deepLinkCommand(process.platform, `alma://thread/${targetId}`);
+        try {
+          const opener = spawn(cmd, args, { stdio: "ignore", detached: true });
+          opener.on("error", (err) => context.logger.warn("Deep link open failed:", err?.message || String(err)));
+          opener.unref();
+        } catch (err: any) {
+          context.logger.warn("Deep link spawn error:", err?.message || String(err));
+        }
       }
       context.logger.info("Handed thread", sourceThreadId, "off to Freehand thread", targetId);
       return { ok: true, threadId: targetId, sourceThreadId };

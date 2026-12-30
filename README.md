@@ -6,7 +6,7 @@
 
 ## 功能
 
-- **提供商接入**：在 Alma「设置 → 提供商」中注册 `Freehand` provider，聊天模型选择器里可直接选择「Freehand 智能体（CLI）」。对话内容交给本机 Freehand 执行并返回结果。
+- **提供商接入**：在 Alma「设置 → 提供商」中注册 `Freehand` provider。中文界面下模型名显示为「Freehand 智能体（CLI）」，非中文界面显示为「Freehand Agent (CLI)」。对话交给本机 Freehand 跑，结果回到聊天里。
 - **一键上下文接力**：普通对话的输入框下方显示「交给 Freehand」按钮。点击后读取当前对话最近内容和所属项目目录，创建或复用一个 `Freehand · ...` 会话，交接上下文并自动跳转过去。
 - **避免重复入口**：在 Freehand 会话内按钮会自动隐藏（切回普通会话自动恢复），并做了并发防重，重复点同一个会话的交接按钮会合并请求。
 
@@ -29,7 +29,7 @@
 
 ## 配置项
 
-在「设置 → 插件 → Freehand 智能体 → 设置」中修改：
+在「设置 → 插件 → Freehand Agent → 设置」中修改：
 
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
@@ -54,6 +54,44 @@
 ## 安全提示
 
 Freehand 本身没有沙箱，执行 bash 命令时不会逐条弹确认。本插件通过 `freehand -p -` 非交互模式运行任务，请在可信项目目录中使用。若让 Freehand 修改了本插件自身的代码，插件重载不会中断正在运行的 Freehand 任务。
+
+## English
+
+### Features
+
+- **Model provider**: registers a `Freehand` provider in Alma so you can pick `Freehand Agent (CLI)` in the chat model picker. Prompts run through your local Freehand CLI and the final result is returned to the chat.
+- **Context handoff**: click the `Hand to Freehand` button under the composer in a regular chat. It reads recent messages and the workspace path, creates or reuses a dedicated `Freehand · ...` thread, sends the handoff, and switches to that thread.
+- **Handoff button behavior**: the button hides inside Freehand chats and reappears elsewhere. Concurrent clicks in the same source chat are merged, while different chats never block each other.
+
+### Requirements
+
+1. `freehand` CLI installed and runnable (`freehand --help` in a terminal).
+2. A working model configured inside Freehand itself (official sign-in, or a custom endpoint in `~/.freehand/config.json`). This plugin invokes Freehand; it does not store your API keys.
+3. Optional: if you use [Magpie](https://usemagpie.ai) routing groups, set the plugin's `model` option (for example `group/daily`) and keep Magpie running. Leave `model` empty to use Freehand's own default model.
+
+### Install
+
+From GitHub (repo root is the plugin folder): in Alma go to Settings → Plugins → Install and enter `https://github.com/a1121611810/alma-freehand-provider`. Or copy this folder to `~/.config/alma/plugins/freehand-provider/` and click Refresh on the Plugins page.
+
+### Settings
+
+Edit under Settings → Plugins → Freehand Agent → Settings:
+
+| Option | Default | Description |
+|---|---|---|
+| `freehandPath` | `freehand` | Freehand binary or absolute path. `~/.local/bin` and common Homebrew paths are prepended to `PATH` |
+| `model` | empty | Model passed to `freehand --model`; empty uses Freehand's own default model |
+| `cwd` | empty (home dir) | Fallback working directory. The handoff button uses the current chat's workspace automatically |
+| `timeoutMs` | `600000` | Per-run timeout in milliseconds |
+| `language` | `auto` | Plugin UI language: `auto` follows Alma (Chinese when Alma is set to Chinese, English otherwise), or force `zh` / `en` |
+
+The plugin card and settings labels come from static `manifest.json`, which Alma does not localize at runtime, so they stay in English. Buttons, tooltips, notifications, model names, and handoff prompts switch dynamically.
+
+### Permissions and security
+
+Declared permissions: `providers:manage` (register the provider), `process:spawn` (run `freehand -p -`), and `chat:read` (read recent messages and workspace for handoff). The plugin does not read or store API keys and sends no telemetry.
+
+Freehand has no sandbox and runs bash commands without per-command prompts. Run it only in directories you trust.
 
 ## License
 
